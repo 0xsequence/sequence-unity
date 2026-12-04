@@ -1,1 +1,4 @@
 *       @0xsequence/zemind-unreal @0xsequence/web3-unity-unreal-sdks
+
+# Workflows, Dependabot and the CI security gates.
+/.github/ @0xsequence/zemind-unreal @0xsequence/web3-unity-unreal-sdks @0xsequence/core
