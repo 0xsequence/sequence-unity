@@ -25,13 +25,16 @@ jobs:
       # ✅ Step 2 — Trigger Cloud Build for this target
       - name: Trigger Cloud Build
         id: trigger
+        env:
+          BRANCH_NAME: ${{ github.head_ref || github.ref_name }}
+          UNITY_API_KEY: ${{ secrets.UNITY_API_KEY }}
         run: |
-          branch_name="${{ github.head_ref || github.ref_name }}"
-          
+          payload=$(jq -n --arg branch "$BRANCH_NAME" '{clean: true, delay: 0, commit: null, headless: true, branch: $branch}')
+
           build_number=$(curl -s -X POST \
-            -H "Authorization: Basic ${{ secrets.UNITY_API_KEY }}" \
+            -H "Authorization: Basic $UNITY_API_KEY" \
             -H "Content-Type: application/json" \
-            -d "{\"clean\": true, \"delay\": 0, \"commit\": null, \"headless\": true, \"branch\": \"$branch_name\"}" \
+            -d "$payload" \
             https://build-api.cloud.unity3d.com/api/v1/orgs/6872789246035/projects/5fac262b-e52e-42f7-a9d6-d4464b2ff80e/buildtargets/${{ matrix.target }}/builds \
             | jq '.[0].build' )
 
@@ -39,10 +42,12 @@ jobs:
 
       # 📡 Step 3 — Poll Cloud Build result
       - name: Poll Build Status
+        env:
+          UNITY_API_KEY: ${{ secrets.UNITY_API_KEY }}
         run: |
           for i in {1..60}; do
             status=$(curl -s \
-              -H "Authorization: Basic ${{ secrets.UNITY_API_KEY }}" \
+              -H "Authorization: Basic $UNITY_API_KEY" \
               https://build-api.cloud.unity3d.com/api/v1/orgs/6872789246035/projects/5fac262b-e52e-42f7-a9d6-d4464b2ff80e/buildtargets/${{ matrix.target }}/builds/${{ steps.trigger.outputs.build_number }} | jq -r '.buildStatus')
 
             echo "Status: $status"
